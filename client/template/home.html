@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../public/css/home.css">
+    <title>PLAY ZONE</title>
+</head>
+
+<body>
+    <div id="pageBlocker"></div>
+    <header>
+        <!-- Extreme Left -->
+        <div class="logo"><a href="/">PLAY ZONE</a></div>
+
+        <!-- Extreme Right: Search + Upload -->
+        <div class="right-section">
+            <input type="text" class="search-bar" placeholder="Search videos...">
+
+            <!-- Premium Upload Button -->
+            <button class="upload-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M12 5v14"></path>
+                    <path d="M5 12h14"></path>
+                    <rect x="3" y="17" width="18" height="4" rx="2"></rect>
+                </svg>
+                <span>Upload</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Video Grid -->
+    <div class="container">
+    </div>
+    <!-- Upload Modal -->
+    <div id="uploadModal" class="modal">
+        <div id="progressWrapper" style="display:none;">
+            <div id="progressBarContainer">
+                <div id="progressBar"></div>
+            </div>
+            <p id="progressText">0%</p>
+        </div>
+
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Upload Video</h2>
+                <span class="close-btn">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="uploadForm" action="" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="videoTitle">Video Title</label>
+                        <input type="text" id="videoTitle" placeholder="Enter a catchy title..." required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="videoDesc">Description</label>
+                        <textarea id="videoDesc" rows="5" placeholder="Tell viewers about your video..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="videoFile">Choose Video File</label>
+                        <input type="file" id="videoFile" accept="video/*" required>
+                        <!-- <small>MP4, MOV, AVI up to 2GB recommended</small> -->
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="cancel-btn">Cancel</button>
+                        <button type="submit" class="submit-btn">Upload Video</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+
+            $.ajax({
+                url: '/get-videos',
+                method: 'GET',
+                success: function (response) {
+                    const container = $('.container');
+                    container.empty(); // Clear existing content
+                    if (response.data.length === 0) {
+                        container.append('<p>No videos available.</p>');
+                    } else {
+                        response.data.forEach(video => {
+                            const videoCard = `
+                        <div class="video-card">
+                            <div class="thumbnail">
+                                <video src="${video.url}" type="video/mp4" class="video-preview" muted></video>
+                            </div>
+                            <div class="video-info">
+                                <div>
+                                    <div class="title">${video.title}</div>
+                                    <div class="channel-name">${video.description}</div>
+                                </div>          
+                            </div>
+                        </div>
+                    `;
+                            container.append(videoCard);
+                        });
+                    }
+                    if (response.data.length > 0) {
+                        $('video').on('click', function (e) {
+                            const videoSrc = $(this).attr('src');
+                            window.location.href = `/play/${videoSrc}`;
+                        });
+                        $('video').on('mouseenter', function () {
+                            this.setAttribute('controls', 'true');
+                            this.setAttribute('autoplay', 'true');
+                            this.play();
+                        });
+                        $('video').on('mouseleave', function () {
+                            this.removeAttribute('controls', 'false');
+                            this.removeAttribute('autoplay', 'false');
+                            this.pause();
+                        });
+                    }
+                },
+                error: function () {
+                    alert('Failed to load videos.');
+                }
+            });
+
+            const $modal = $('#uploadModal');
+
+            $('.upload-btn').on('click', function () {
+                $modal.show();
+                $('body').css('overflow', 'hidden');
+            });
+
+            function closeModal() {
+                $modal.hide();
+                $('body').css('overflow', 'auto');
+            }
+
+            $('.close-btn, .cancel-btn').on('click', closeModal);
+
+            $(window).on('click', function (e) {
+                if ($(e.target).is($modal)) {
+                    closeModal();
+                }
+            });
+
+            $('#uploadForm').on('submit', function (e) {
+                e.preventDefault();
+                let title = $('#videoTitle').val();
+                let videoDesc = $('#videoDesc').val();
+                let file = $('#videoFile')[0].files[0];
+
+                let formData = new FormData();
+                formData.append('title', title);
+                formData.append('description', videoDesc);
+                formData.append('video', file);
+                $("#progressWrapper").show();
+                $("#progressBar").css("width", "0%");
+                $("#progressText").text("0%");
+                $("#pageBlocker").show();
+
+                $.ajax({
+                    xhr: function () {
+                        const xhr = new window.XMLHttpRequest();
+                        xhr.upload.addEventListener("progress", (e) => {
+                            if (e.lengthComputable) {
+                                let progress = Math.round((e.loaded / e.total) * 100);
+                                // Update progress bar
+                                $("#progressBar").css("width", progress + "%");
+                                $("#progressText").text(progress + "%");
+
+                            }
+                        });
+                        xhr.upload.addEventListener("error", (e) => {
+                            alert(e);
+                        });
+                        xhr.upload.addEventListener("timeout", (e) => {
+                            alert(e);
+                        });
+                        return xhr;
+                    },
+                    url: '/upload-video',
+                    type: 'POST',
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+                        $("#pageBlocker").hide();
+                        $("#progressWrapper").hide();
+                        console.log('Upload successful:', res.data);
+                        closeModal();
+                    },
+                    error: function (xhr) {
+                        $("#pageBlocker").hide();
+                        $("#progressWrapper").hide();
+                        alert("Upload failed: " + (xhr.responseText || "Server error"));
+                    }
+                });
+
+            });
+
+        });
+    </script>
+</body>
+
+</html>

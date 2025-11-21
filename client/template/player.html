@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="../public/css/player.css">
+    <title>Play Zone — Theater Player</title>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="logo"><a href="/">PLAY ZONE</a></div>
+        </div>
+
+        <div class="controls">
+            <div class="search" role="search" aria-label="Search">
+                <input type="text" placeholder="Search videos..." aria-label="Search videos" />
+            </div>
+            <!-- <button class="btn-upload" title="Upload">⤴ Upload</button> -->
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="theater" aria-label="Theater player">
+            <div class="player-wrap" role="region" aria-label="Video player">
+                <div class="player">
+                    <video controls src="" id="video">
+                    </video>
+                </div>
+
+                <div class="meta" aria-hidden="false">
+                    <!-- <div class="thumb"
+                        style="background-image:url('/mnt/data/9f5ac36a-82b9-45de-86c3-c8973497bfc1.png')"></div> -->
+                    <div class="info">
+                        <h1 id="title">Video title (replace me)</h1>
+                        <hr>
+                        <h1>Description</h1>
+                        <div id="description">F VEFV</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            const videoId = window.location.pathname.split("/").pop();
+            $("#video").attr("src", `/play/stream/${videoId}`);
+        });
+    </script>
+</body>
+
+</html>
